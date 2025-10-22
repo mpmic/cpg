@@ -48,7 +48,9 @@ import de.fraunhofer.aisec.cpg.graph.statements.expressions.Expression
 import de.fraunhofer.aisec.cpg.graph.types.FunctionPointerType
 import de.fraunhofer.aisec.cpg.passes.ControlFlowSensitiveDFGPass
 import de.fraunhofer.aisec.cpg.passes.DynamicInvokeResolver
+import de.fraunhofer.aisec.cpg.passes.SymbolResolver
 import de.fraunhofer.aisec.cpg.passes.concepts.ConceptPass
+import de.fraunhofer.aisec.cpg.passes.markDirty
 import de.fraunhofer.aisec.cpg.passes.concepts.flows.cxx.CXXEntryPointsPass
 import de.fraunhofer.aisec.cpg.passes.configuration.DependsOn
 import de.fraunhofer.aisec.cpg.passes.configuration.ExecuteBefore
@@ -143,6 +145,13 @@ class CXXDynamicLoadingPass(ctx: TranslationContext) : ConceptPass(ctx) {
             candidates?.forEach {
                 call.prevDFGEdges.addContextSensitive(it, callingContext = CallingContextOut(call))
             }
+
+            // Mark nodes as dirty for SymbolResolver to re-analyze with the new DFG edges
+            // The call node needs to be re-analyzed since we added new DFG edges
+            call.markDirty<SymbolResolver>()
+
+            // The assignee also needs re-analysis since it receives the dynamically loaded symbol
+            assignee.markDirty<SymbolResolver>()
         }
         return listOf()
     }
